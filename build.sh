@@ -1,9 +1,8 @@
 SOC=$1
 VERSION=$2
-
-if [[ $(uname) == "CYGWIN"* ]]; then
+OS=$(uname)
+if [[ "$OS" == "MINGW"* || "$OS" == "CYGWIN"* ]]; then
 	export OTA_TOOL="./tools/rtt_ota/rt_ota_packaging_tool_cli.exe"
-	export FREERTOS_EXEC_PATH="/opt/gcc-arm-none-eabi-10.3-2021.10/bin/"
 else
 	export OTA_TOOL="./tools/rtt_ota/rt_ota_packaging_tool_cli"
 fi

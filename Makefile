@@ -1,4 +1,10 @@
 export OS := $(shell uname)
+export SDK_TOOLCHAIN_VERSION := 10.3.1
+export SDK_TOOLCHAIN := $(shell $(FREERTOS_EXEC_PATH)arm-none-eabi-gcc -dumpversion)
+
+ifneq ($(SDK_TOOLCHAIN), $(SDK_TOOLCHAIN_VERSION))
+$(error please update toolchain version to $(SDK_TOOLCHAIN_VERSION))
+endif
 
 GREEN := 
 RED := 
