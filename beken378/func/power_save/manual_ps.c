@@ -71,7 +71,7 @@ void general_sleep_wakeup_with_peri ( UINT8 uart2_wk, UINT32 gpio_index_map, UIN
     #endif
     GLOBAL_INT_DECLARATION();
     GLOBAL_INT_DISABLE();
-    ps_pwm0_disable();
+    ps_pwm_disable();
     param = 0;
 
     if ( uart2_wk == 1 ) {
@@ -98,7 +98,7 @@ void general_sleep_wakeup_with_peri ( UINT8 uart2_wk, UINT32 gpio_index_map, UIN
         }
     }
 
-    ps_pwm0_enable();
+    ps_pwm_enable();
     GLOBAL_INT_RESTORE();
     os_printf ( "exit peri ps\r\n" );
 }
@@ -126,10 +126,10 @@ void general_sleep_wakeup_with_timer ( UINT32 sleep_time )
             wakeup_timer = 160;
 
         delay ( 5 );
-        ps_pwm0_suspend_tick ( wakeup_timer );
+        ps_pwm_suspend_tick ( wakeup_timer );
     }
     else {
-        ps_pwm0_disable();
+        ps_pwm_disable();
         os_printf ( "sleep forever\r\n" );
     }
 
@@ -146,7 +146,7 @@ void general_sleep_wakeup_with_timer ( UINT32 sleep_time )
     wifi_mac_state_set_prev();
     phy_init_after_wakeup();
     GLOBAL_INT_RESTORE();
-    ps_pwm0_resume_tick();
+    ps_pwm_resume_tick();
     os_printf ( "exit pwm ps\r\n" );
 }
 
@@ -215,12 +215,12 @@ void idle_sleep_wakeup_with_timer ( UINT32 sleep_time )
     os_printf ( "enter rtc ps\r\n" );
     GLOBAL_INT_DECLARATION();
     GLOBAL_INT_DISABLE();
-    ps_pwm0_disable();
+    ps_pwm_disable();
     sddev_control ( SCTRL_DEV_NAME, CMD_SCTRL_RTOS_IDLE_SLEEP, &deep_param );
     delay ( 5 );
     sddev_control ( SCTRL_DEV_NAME, CMD_SCTRL_RTOS_IDLE_WAKEUP, 0 );
     phy_init_after_wakeup();
-    ps_pwm0_enable();
+    ps_pwm_enable();
     ke_evt_set ( KE_EVT_RESET_BIT );
     GLOBAL_INT_RESTORE();
     os_printf ( "exit rtc ps\r\n" );
@@ -256,7 +256,7 @@ void idle_sleep_wakeup_with_gpio ( UINT32 gpio_index_map, UINT32 gpio_edge_map )
     sddev_control ( SCTRL_DEV_NAME, CMD_SCTRL_SET_LOW_PWR_CLK, &param );
     GLOBAL_INT_DECLARATION();
     GLOBAL_INT_DISABLE();
-    ps_pwm0_disable();
+    ps_pwm_disable();
     uart_wait_tx_over();
     wifi_mac_state_set_idle();
     deep_param.wake_up_way = PS_DEEP_WAKEUP_GPIO;
@@ -267,7 +267,7 @@ void idle_sleep_wakeup_with_gpio ( UINT32 gpio_index_map, UINT32 gpio_edge_map )
     sddev_control ( SCTRL_DEV_NAME, CMD_SCTRL_RTOS_IDLE_WAKEUP, 0 );
     wifi_mac_state_set_prev();
     phy_init_after_wakeup();
-    ps_pwm0_enable();
+    ps_pwm_enable();
     ke_evt_set ( KE_EVT_RESET_BIT );
     GLOBAL_INT_RESTORE();
     os_printf ( "exit gpio ps\r\n" );
@@ -445,7 +445,7 @@ int bk_unconditional_normal_sleep ( UINT32 sleep_ms, char flag )
                 }
 
                 #else
-                ps_pwm0_suspend_tick ( sleep_pwm_t );
+                ps_pwm_suspend_tick ( sleep_pwm_t );
                 #endif
             }
             #if 1
