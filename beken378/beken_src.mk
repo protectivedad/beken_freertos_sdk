@@ -575,6 +575,7 @@ SRC_LWIP_C += ./beken378/func/lwip_intf/dhcpd/dhcp-server-main.c
 SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/src/apps/http/httpd.c
 SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/src/apps/http/fs.c
 SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/src/apps/mqtt/mqtt.c
+SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/src/apps/sntp/sntp.c
 ifeq ("${CFG_MBEDTLS}", "1")
 SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/src/apps/altcp_tls/altcp_tls_mbedtls.c
 SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/src/apps/altcp_tls/altcp_tls_mbedtls_mem.c

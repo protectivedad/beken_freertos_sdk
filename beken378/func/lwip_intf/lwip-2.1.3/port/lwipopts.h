@@ -499,6 +499,10 @@
 
 #define ETHARP_SUPPORT_STATIC_ENTRIES   1
 
+#define LWIP_DHCP_GET_NTP_SRV           1
+#define LWIP_DHCP_MAX_NTP_SERVERS       1
+#define SNTP_SET_SYSTEM_TIME(s) TIME_setDeviceTime(s)
+
 #define LWIP_RIPPLE20                   1
 
 /* Beken specific LWIP options */
