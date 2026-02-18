@@ -91,6 +91,8 @@ INCLUDES =
 INCLUDES += -I./config
 INCLUDES += -I./release
 
+INCLUDES += -I./../../include
+
 ifeq ("${CFG_SUPPORT_RTOS}", "4")
 INCLUDES += -I./os/liteos_m/config/
 INCLUDES += -I./os/liteos_m/components/exchook
