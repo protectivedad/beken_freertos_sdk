@@ -69,7 +69,18 @@
 #define CFG_USE_WPA_29                             1
 #define CFG_WPA_CTRL_IFACE                         1
 #define CFG_RWNX_QOS_MSDU                          1
-#define CFG_WLAN_FAST_CONNECT                      0
+#define CFG_WLAN_FAST_CONNECT                      1
+#if CFG_WLAN_FAST_CONNECT
+#define CFG_WLAN_FAST_CONNECT_STATIC_IP            0
+#define CFG_WLAN_SUPPORT_FAST_DHCP                 1
+#if (CFG_WLAN_FAST_CONNECT_STATIC_IP && CFG_WLAN_SUPPORT_FAST_DHCP)
+#error "static ip support and fast dhcp support cannot be opened at the same time"
+#endif
+/* fast connect will connects to AP without any scan */
+#define CFG_WLAN_FAST_CONNECT_WITHOUT_SCAN         0
+/* fast connect will disconnect with AP first before AUTH */
+#define CFG_WLAN_FAST_CONNECT_DEAUTH_FIRST         0
+#endif
 #define CFG_WPA2_ENTERPRISE                        0
 #define CFG_WPA3_ENTERPRISE                        0
 /* WPS(WSC) Support */
@@ -131,14 +142,24 @@
 #define CFG_OWE                                    1
 /* use wpa2 instead of wpa3-sae if in wpa3 transition mode */
 #define CFG_CFG_WPA2_PREFER_TO_SAE                 1
+#if CFG_WLAN_FAST_CONNECT
+/*
+ * wpa3 fast connect support, use with caution. If system power off
+ * for a long time (24h for example), first connection will fail because
+ * pmksa is timedout.
+ */
+#define CFG_WLAN_FAST_CONNECT_WPA3                 0
 #endif
-
+#endif
 #define CFG_WFA_CERT                               0
 #define CFG_ENABLE_BUTTON                          0
 #define CFG_UDISK_MP3                              0
 #define CFG_EASY_FLASH                             0
 #define CFG_AP_SUPPORT_HT_IE                       0
-#define CFG_SUPPORT_BSSID_CONNECT                  0
+#define CFG_SUPPORT_BSSID_CONNECT                  1
+#if CFG_SUPPORT_BSSID_CONNECT
+#define CFG_BSSID_FAST_CONNECT                     1
+#endif
 #define CFG_USE_CONV_UTF8                          0
 #define CFG_BK_AWARE                               0
 #define CFG_BK_AWARE_OUI                           "\xC8\x47\x8C"
