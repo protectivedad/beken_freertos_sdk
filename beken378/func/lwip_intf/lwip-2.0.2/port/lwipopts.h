@@ -505,8 +505,6 @@ The STM32F107 allows computing and verifying the IP, UDP, TCP and ICMP checksums
 
 #define LWIP_DHCP_GET_NTP_SRV           1
 #define LWIP_DHCP_MAX_NTP_SERVERS       1
-
-void TIME_setDeviceTime(uint32_t time);
 #define SNTP_SET_SYSTEM_TIME(s)         TIME_setDeviceTime(s)
 
 #define LWIP_RIPPLE20                   1
