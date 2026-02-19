@@ -480,7 +480,7 @@
 
 #define MEM_LIBC_MALLOC                (1)
 
-#define MEMP_MEM_MALLOC (0)
+#define MEMP_MEM_MALLOC                (0)
 #define TCP_MSL (TCP_TMR_INTERVAL)
 
 #define LWIP_COMPAT_MUTEX_ALLOWED       (1)
@@ -498,6 +498,10 @@
 #define LWIP_DONT_PROVIDE_BYTEORDER_FUNCTIONS
 
 #define ETHARP_SUPPORT_STATIC_ENTRIES   1
+
+#define LWIP_DHCP_GET_NTP_SRV           1
+#define LWIP_DHCP_MAX_NTP_SERVERS       1
+#define SNTP_SET_SYSTEM_TIME(s) TIME_setDeviceTime(s)
 
 #define LWIP_RIPPLE20                   1
 
