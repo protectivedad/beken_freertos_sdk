@@ -80,7 +80,7 @@ const bk_logic_partition_t bk7231_partitions_2M[BK_PARTITION_MAX] =
         /* Boot size with crc should less than this length.
            Max boot size is 0x11000, but considering that the RF or usr partition may be placed
            before APP for save flash, So reserved 8K for this reason */
-        .partition_length          = 0x0F000,
+        .partition_length          = 0x11000,
         .partition_options         = PAR_OPT_READ_EN | PAR_OPT_WRITE_DIS,
     },
     [BK_PARTITION_APPLICATION] =
@@ -101,8 +101,8 @@ const bk_logic_partition_t bk7231_partitions_2M[BK_PARTITION_MAX] =
         /* 0xAE000 = 696K = (crc + zip + enc) */
 #if (CFG_SOC_NAME == SOC_BK7231N)
         .partition_length          = 0xA6000, //664KB
-//#elif (CFG_SOC_NAME == SOC_BK7231)
-//        .partition_length          = 0x96000, //600KB
+#elif (CFG_SOC_NAME == SOC_BK7231U)
+        .partition_length          = 0x96000, //600KB
 #else
         .partition_length          = 0xAE000, //696KB
 #endif
