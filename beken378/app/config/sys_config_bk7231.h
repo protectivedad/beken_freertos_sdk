@@ -346,4 +346,10 @@
 //#define CFG_WPA_TLS_WOLFSSL                        1
 #define CFG_WRAP_LIBC                              1
 
+#define MBEDTLS_USER_CONFIG_FILE "obk_mbedtls_config.h"
+
+#define LWIP_ALTCP                                 1
+#define LWIP_ALTCP_TLS                             1
+#define LWIP_ALTCP_TLS_MBEDTLS                     1
+
 #endif // _SYS_CONFIG_H_

@@ -454,4 +454,10 @@
 
 #define CFG_DEFAULT_ADC_HIGH_BITS                  0x84
 
+#define MBEDTLS_USER_CONFIG_FILE "obk_mbedtls_config.h"
+
+#define LWIP_ALTCP                                 1
+#define LWIP_ALTCP_TLS                             1
+#define LWIP_ALTCP_TLS_MBEDTLS                     1
+
 #endif // _SYS_CONFIG_H_
