@@ -83,8 +83,8 @@
 #define CFG_RWNX_QOS_MSDU                          1
 #define CFG_WLAN_FAST_CONNECT                      1
 #if CFG_WLAN_FAST_CONNECT
-#define CFG_WLAN_FAST_CONNECT_STATIC_IP            1
-#define CFG_WLAN_SUPPORT_FAST_DHCP                 0
+#define CFG_WLAN_FAST_CONNECT_STATIC_IP            0
+#define CFG_WLAN_SUPPORT_FAST_DHCP                 1
 #if (CFG_WLAN_FAST_CONNECT_STATIC_IP && CFG_WLAN_SUPPORT_FAST_DHCP)
 #error "static ip support and fast dhcp support cannot be opened at the same time"
 #endif
@@ -111,7 +111,7 @@
 /* Send deauth before sending auth to AP */
 #define CFG_WIFI_DEAUTH_BEFORE_AUTH                0
 /* Connection retry support*/
-#define CFG_STA_AUTO_RECONNECT                     1
+#define CFG_STA_AUTO_RECONNECT                     0
 
 /*Use macro to shut down some unused functions*/
 #define CFG_WPA_MAYBE_UNUSED                       1
