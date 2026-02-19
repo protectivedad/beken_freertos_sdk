@@ -91,8 +91,6 @@ INCLUDES =
 INCLUDES += -I./config
 INCLUDES += -I./release
 
-INCLUDES += -I./../../include
-
 ifeq ("${CFG_SUPPORT_RTOS}", "4")
 INCLUDES += -I./os/liteos_m/config/
 INCLUDES += -I./os/liteos_m/components/exchook
@@ -114,41 +112,41 @@ INCLUDES += -I./os/FreeRTOSv9.0.0/FreeRTOS/Source/include
 endif
 
 #demo module
-INCLUDES += -I./demos
-INCLUDES += -I./demos/application/ap_sta
-INCLUDES += -I./demos/application/light/common
-INCLUDES += -I./demos/application/light/light_client
-INCLUDES += -I./demos/application/light/light_server
-INCLUDES += -I./demos/application/param_manage
-INCLUDES += -I./demos/common/base64
-INCLUDES += -I./demos/common/json
-INCLUDES += -I./demos/helloworld
-INCLUDES += -I./demos/net/iperf
-INCLUDES += -I./demos/net/mqtt
-INCLUDES += -I./demos/net/mqtt
-INCLUDES += -I./demos/net/tcp_client
-INCLUDES += -I./demos/net/tcp_server
-INCLUDES += -I./demos/net/uart1_tcp_server
-INCLUDES += -I./demos/net/udp
-INCLUDES += -I./demos/os/os_mutex
-INCLUDES += -I./demos/os/os_queue
-INCLUDES += -I./demos/os/os_sem
-INCLUDES += -I./demos/os/os_thread
-INCLUDES += -I./demos/os/os_timer
-INCLUDES += -I./demos/peripheral
-INCLUDES += -I./demos/peripheral/flash
-INCLUDES += -I./demos/peripheral/gpio
-INCLUDES += -I./demos/peripheral/pwm
-INCLUDES += -I./demos/peripheral/uart
-INCLUDES += -I./demos/peripheral/psram
-INCLUDES += -I./demos/wifi/airkiss_station
-INCLUDES += -I./demos/wifi/scan
-INCLUDES += -I./demos/wifi/softap
-INCLUDES += -I./demos/wifi/station
-INCLUDES += -I./demos/wifi/station_power_save
-INCLUDES += -I./demos/bluetooth/eddystone
-INCLUDES += -I./demos/bluetooth/eddystone_core
-INCLUDES += -I./demos/bluetooth/throughput
+# INCLUDES += -I./demos
+# INCLUDES += -I./demos/application/ap_sta
+# INCLUDES += -I./demos/application/light/common
+# INCLUDES += -I./demos/application/light/light_client
+# INCLUDES += -I./demos/application/light/light_server
+# INCLUDES += -I./demos/application/param_manage
+# INCLUDES += -I./demos/common/base64
+# INCLUDES += -I./demos/common/json
+# INCLUDES += -I./demos/helloworld
+# INCLUDES += -I./demos/net/iperf
+# INCLUDES += -I./demos/net/mqtt
+# INCLUDES += -I./demos/net/mqtt
+# INCLUDES += -I./demos/net/tcp_client
+# INCLUDES += -I./demos/net/tcp_server
+# INCLUDES += -I./demos/net/uart1_tcp_server
+# INCLUDES += -I./demos/net/udp
+# INCLUDES += -I./demos/os/os_mutex
+# INCLUDES += -I./demos/os/os_queue
+# INCLUDES += -I./demos/os/os_sem
+# INCLUDES += -I./demos/os/os_thread
+# INCLUDES += -I./demos/os/os_timer
+# INCLUDES += -I./demos/peripheral
+# INCLUDES += -I./demos/peripheral/flash
+# INCLUDES += -I./demos/peripheral/gpio
+# INCLUDES += -I./demos/peripheral/pwm
+# INCLUDES += -I./demos/peripheral/uart
+# INCLUDES += -I./demos/peripheral/psram
+# INCLUDES += -I./demos/wifi/airkiss_station
+# INCLUDES += -I./demos/wifi/scan
+# INCLUDES += -I./demos/wifi/softap
+# INCLUDES += -I./demos/wifi/station
+# INCLUDES += -I./demos/wifi/station_power_save
+# INCLUDES += -I./demos/bluetooth/eddystone
+# INCLUDES += -I./demos/bluetooth/eddystone_core
+# INCLUDES += -I./demos/bluetooth/throughput
 
 ifeq ($(CFG_WRAP_LIBC),1)
 INCLUDES += -I./beken378/func/libc
