@@ -62,8 +62,7 @@
 #define DEFAULT_THREAD_PRIO             1
 #endif
 
-/* Disable lwIP asserts */
-//#define LWIP_NOASSERT			        1
+#define LWIP_NOASSERT
 
 #define LWIP_DEBUG                      0
 #define LWIP_DEBUG_TRACE                0
@@ -309,9 +308,6 @@
  * LWIP_STATS_DISPLAY==1: Compile in the statistics output functions.
  */
 #define LWIP_STATS_DISPLAY              0
-
-/* Disable lwIP asserts */
-#define LWIP_NOASSERT
 
 /* Disable lwIP error log */
 #define LWIP_ERROR(message, expression, handler)
