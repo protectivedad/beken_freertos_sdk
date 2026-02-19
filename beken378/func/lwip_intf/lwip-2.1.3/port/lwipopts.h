@@ -64,8 +64,8 @@
 
 #define LWIP_NOASSERT			        1
 
-#define LWIP_DEBUG                      0
-#define LWIP_DEBUG_TRACE                0
+// #define LWIP_DEBUG                      0
+// #define LWIP_DEBUG_TRACE                0
 #define SOCKETS_DEBUG                   LWIP_DBG_OFF
 #define IP_DEBUG                        LWIP_DBG_OFF
 #define ETHARP_DEBUG                    LWIP_DBG_OFF
@@ -501,7 +501,7 @@
 
 #define LWIP_DHCP_GET_NTP_SRV           1
 #define LWIP_DHCP_MAX_NTP_SERVERS       1
-#define SNTP_SET_SYSTEM_TIME(s) TIME_setDeviceTime(s)
+#define SNTP_SET_SYSTEM_TIME(s)         TIME_setDeviceTime(s)
 
 #define LWIP_RIPPLE20                   1
 
