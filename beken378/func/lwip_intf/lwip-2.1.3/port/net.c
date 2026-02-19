@@ -20,6 +20,8 @@
 #include "rw_pub.h"
 #include "lwip_netif_address.h"
 #include "rtos_pub.h"
+#include "wlan_ui_pub.h"
+
 
 #if CFG_ROLE_LAUNCH
 #include "role_launch.h"
@@ -64,6 +66,10 @@ static struct interface g_mlan = {{0}};
 static struct interface g_uap = {{0}};
 net_sta_ipup_cb_fn sta_ipup_cb = NULL;
 
+#if CFG_WLAN_FAST_CONNECT_STATIC_IP || CFG_WLAN_SUPPORT_FAST_DHCP
+static beken_mutex_t dhcp_restart_mutex = NULL;
+extern int bk_wlan_clear_fci_net_info(void);
+#endif
 extern void *net_get_sta_handle(void);
 extern void *net_get_uap_handle(void);
 extern err_t lwip_netif_init(struct netif *netif);
@@ -538,6 +544,22 @@ void ip_address_set(int iface, int dhcp, char *ip, char *mask, char*gw, char*dns
 		memcpy(&uap_ip_settings, &addr, sizeof(addr));
 }
 
+#if CFG_WLAN_FAST_CONNECT_STATIC_IP || CFG_WLAN_SUPPORT_FAST_DHCP
+void net_restart_dhcp(void)
+{
+    if(dhcp_restart_mutex)
+    {
+        rtos_lock_mutex(&dhcp_restart_mutex);
+        bk_wlan_clear_fci_net_info();
+
+        sta_ip_down();
+        ip_address_set(BK_STATION, DHCP_CLIENT, NULL, NULL, NULL, NULL);
+        sta_ip_start();
+        rtos_unlock_mutex(&dhcp_restart_mutex);
+    }
+}
+#endif
+
 void ip_address_set_dns2(int iface, int dhcp, char *ip, char *mask, char*gw, char*dns,char *dns2)
 {
 	uint32_t tmp,tmp2;
@@ -768,6 +790,16 @@ void net_wlan_initial(void)
 #ifdef CONFIG_IPV6
     net_ipv6stack_init(&g_mlan.netif);
 #endif /* CONFIG_IPV6 */
+    #if CFG_WLAN_FAST_CONNECT_STATIC_IP || CFG_WLAN_SUPPORT_FAST_DHCP
+    if (dhcp_restart_mutex == NULL)
+    {
+        if(rtos_init_mutex(&dhcp_restart_mutex) != 0)
+        {
+            net_d("dhcp_restart_mutex failed\r\n");
+            dhcp_restart_mutex = NULL;
+        }
+    }
+    #endif
 }
 
 int netif_is_added(struct netif *netif)
