@@ -1197,7 +1197,7 @@ OSStatus bk_wlan_start_sta(network_InitTypeDef_st *inNetworkInitPara)
             bss->level = fci.level;
             bss->beacon_int = fci.beacon_int;
             os_memcpy(bss->ies, fci.ies, bss->ie_len);
-            wlan_sta_add_bss(bss);
+            wlan_sta_set_bss(bss);
             os_free(bss);
         }
     }
