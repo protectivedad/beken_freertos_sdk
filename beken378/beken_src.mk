@@ -96,7 +96,7 @@ INCLUDES += -I$(ROOT_DIR)/beken378/func/$(WPA_VERSION)/src
 INCLUDES += -I$(ROOT_DIR)/beken378/func/$(WPA_VERSION)/src/wps
 INCLUDES += -I$(ROOT_DIR)/beken378/func/$(WPA_VERSION)/wpa_supplicant
 INCLUDES += -I$(ROOT_DIR)/beken378/func/$(WPA_VERSION)/bk_patch
-INCLUDES += -I$(ROOT_DIR)/beken378/func/lwip_intf/lwip-2.0.2/port
+INCLUDES += -I$(ROOT_DIR)/beken378/func/lwip_intf/$(LWIP_VERSION)/port
 INCLUDES += -I$(ROOT_DIR)/beken378/func/lwip_intf/$(LWIP_VERSION)/src
 INCLUDES += -I$(ROOT_DIR)/beken378/func/lwip_intf/$(LWIP_VERSION)/src/include
 INCLUDES += -I$(ROOT_DIR)/beken378/func/lwip_intf/$(LWIP_VERSION)/src/include/netif
@@ -534,9 +534,9 @@ SRC_FUNC_C += ./beken378/func/sdio_intf/sdio_intf.c
 endif
 
 SRC_LWIP_C =
-SRC_LWIP_C += ./beken378/func/lwip_intf/lwip-2.0.2/port/ethernetif.c
-SRC_LWIP_C += ./beken378/func/lwip_intf/lwip-2.0.2/port/net.c
-SRC_LWIP_C += ./beken378/func/lwip_intf/lwip-2.0.2/port/sys_arch.c
+SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/port/ethernetif.c
+SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/port/net.c
+SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/port/sys_arch.c
 #SRC_LWIP_C += ./beken378/func/lwip_intf/lwip-2.0.2/src/apps/ping/ping.c
 SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/src/api/api_lib.c
 SRC_LWIP_C += ./beken378/func/lwip_intf/$(LWIP_VERSION)/src/api/api_msg.c
