@@ -1244,9 +1244,8 @@ OSStatus bk_wlan_start_sta(network_InitTypeDef_st *inNetworkInitPara)
             //	   use_this_static_ip();
         }
     }
-    #else
+    #elif CFG_WLAN_SUPPORT_FAST_DHCP
     inNetworkInitPara->dhcp_mode = DHCP_CLIENT;
-    #if CFG_WLAN_SUPPORT_FAST_DHCP
     net_info = &fci.net_info;
     /*For fast dhcp, set previous offered ip address*/
     if (fast_connect && bk_wlan_fci_net_info_valid(&fci)) {
@@ -1255,7 +1254,6 @@ OSStatus bk_wlan_start_sta(network_InitTypeDef_st *inNetworkInitPara)
         inet_aton(net_info->ip, &ip);
         dhcp_set_fast_dhcp_ip_address(ip);
     }
-    #endif
     #endif
 
     /* set IP mode */
