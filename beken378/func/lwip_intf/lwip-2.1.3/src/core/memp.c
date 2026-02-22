@@ -470,7 +470,12 @@ void memp_dump_Command( char *pcWriteBuffer, int xWriteBufferLen, int argc, char
     for(i=0; i<MEMP_MAX; i++) {
         tmp = (struct memp_desc*)memp_pools[i];
         cmd_printf("%-16s %-5d %-4d 0x%08x %-4d\r\n",
-            tmp->desc, tmp->num, tmp->stats->used,
+            tmp->desc, tmp->num, 
+#if MEMP_STATS
+			tmp->stats->used,
+#else
+			0,
+#endif
             (unsigned int)tmp->base, tmp->size);
     }
 

@@ -62,10 +62,10 @@
 #define DEFAULT_THREAD_PRIO             1
 #endif
 
-#define LWIP_NOASSERT			        1
+#define LWIP_NOASSERT
 
-// #define LWIP_DEBUG                      0
-// #define LWIP_DEBUG_TRACE                0
+#define LWIP_DEBUG                      LWIP_DBG_OFF
+#define LWIP_DEBUG_TRACE                LWIP_DBG_OFF
 #define SOCKETS_DEBUG                   LWIP_DBG_OFF
 #define IP_DEBUG                        LWIP_DBG_OFF
 #define ETHARP_DEBUG                    LWIP_DBG_OFF
@@ -302,7 +302,7 @@
 	/**
 	 * LWIP_STATS==1: Enable statistics collection in lwip_stats.
 	 */
-#define LWIP_STATS                      1
+#define LWIP_STATS                      0
 
 	 /**
 	  * LWIP_STATS_DISPLAY==1: Compile in the statistics output functions.
