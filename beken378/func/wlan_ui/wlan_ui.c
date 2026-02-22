@@ -811,6 +811,7 @@ void fc_info_dec(struct wlan_fast_connect_info *fci)
 }
 #endif
 
+#if (FAST_CONNECT_INFO_ENC_METHOD != ENC_METHOD_APP)
 #define BSSID_INFO_ADDR            0x1e2000 /*reserve 4k for bssid info*/
 
 void wlan_read_fast_connect_info(struct wlan_fast_connect_info *fci)
@@ -864,6 +865,7 @@ wr_exit:
         os_free(pre_fci);
     return;
 }
+#endif
 #endif
 
 #if CFG_WPA_CTRL_IFACE && CFG_WLAN_FAST_CONNECT && CFG_WLAN_FAST_CONNECT_DEAUTH_FIRST
@@ -976,6 +978,7 @@ int bk_wlan_clear_fci_net_info(void)
     //clear network info
     os_memset (&fci->net_info, 0, sizeof(fci->net_info));
 
+#if (FAST_CONNECT_INFO_ENC_METHOD != ENC_METHOD_APP)
     //write back to flash
     flash_hdl = ddev_open(FLASH_DEV_NAME, &status, 0);
     ddev_control(flash_hdl, CMD_FLASH_GET_PROTECT, &protect_flag);
@@ -989,6 +992,7 @@ int bk_wlan_clear_fci_net_info(void)
     bk_flash_write(BK_PARTITION_NET_PARAM, 0,(uint8 *)fci,sizeof(*fci));
     ddev_control(flash_hdl, CMD_FLASH_SET_PROTECT, &protect_flag);
     ddev_close(flash_hdl);
+#endif
     #if CFG_WLAN_SUPPORT_FAST_DHCP
     dhcp_set_fast_dhcp_ip_address(zero);
     #endif
