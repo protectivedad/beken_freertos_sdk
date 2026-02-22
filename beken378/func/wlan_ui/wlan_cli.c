@@ -5821,93 +5821,92 @@ int atsvr_app_init(void);
 
 int cli_init(void)
 {
-//    if (UART1_PORT == uart_print_port)
-//    {
-//        cli_uart = BK_UART_1;
-//    }
-//    else
-//    {
-//        cli_uart = BK_UART_2;
-//    }
-//
-//    pCli = (struct cli_st *)os_malloc(sizeof(struct cli_st));
-//    if (pCli == NULL)
-//        return kNoMemoryErr;
-//
-//    os_memset((void *)pCli, 0, sizeof(struct cli_st));
-//    rtos_init_semaphore(&log_rx_interrupt_sema, 10);
-//
-//    if (cli_register_commands(&built_ins[0],
-//                              sizeof(built_ins) / sizeof(struct cli_command)))
-//    {
-//        goto init_general_err;
-//    }
-//
-//    if(cli_register_commands(user_clis, sizeof(user_clis) / sizeof(struct cli_command))) {
-//        goto init_general_err;
-//    }
-//
-//    if (get_ate_mode_state()) {
-//         if(cli_register_commands(ate_clis, sizeof(ate_clis) / sizeof(struct cli_command))) {
-//             goto init_general_err;
-//         }
-//    }
-//
-//    if (video_demo_register_cmd()) {
-//        goto init_general_err;
-//    }
-//
-//#if ((CFG_USE_AUDIO) && (CFG_SOC_NAME == SOC_BK7252N))
-//    if (cli_aud_test_init()) {
-//        goto init_general_err;
-//    }
-//#endif
+   if (UART1_PORT == uart_print_port)
+   {
+       cli_uart = BK_UART_1;
+   }
+   else
+   {
+       cli_uart = BK_UART_2;
+   }
 
-//#if CFG_PERIPHERAL_TEST
-//    bk_peripheral_cli_init();
-//#endif
+   pCli = (struct cli_st *)os_malloc(sizeof(struct cli_st));
+   if (pCli == NULL)
+       return kNoMemoryErr;
 
-//#if (CFG_SOC_NAME == SOC_BK7252N)
-//    cli_sdio_host_init();
-//    cli_sd_init();
-//#endif
-//
-//#if AT_SERVICE_CFG
-//    atsvr_app_init();
-//#else
-//    int ret;
-//    ret = rtos_create_thread(&cli_thread_handle,
-//                             BEKEN_DEFAULT_WORKER_PRIORITY,
-//                             "cli",
-//                             (beken_thread_function_t)cli_main,
-//                             #if (1 == CFG_SUPPORT_MATTER)
-//                             2048,
-//                             #else
-//                             4096,
-//                             #endif
-//                             0);
-//    if (ret != kNoErr)
-//    {
-//        os_printf("Error: Failed to create cli thread: %d\r\n",
-//                  ret);
-//        goto init_general_err;
-//    }
-//#endif
-//
-//    pCli->initialized = 1;
-//    pCli->echo_disabled = 0;
-//
-//    return kNoErr;
-//
-//init_general_err:
-//    if(pCli)
-//    {
-//        os_free(pCli);
-//        pCli = NULL;
-//    }
-//
-//    return kGeneralErr;
-    return kNoErr;
+   os_memset((void *)pCli, 0, sizeof(struct cli_st));
+   rtos_init_semaphore(&log_rx_interrupt_sema, 10);
+
+   if (cli_register_commands(&built_ins[0],
+                             sizeof(built_ins) / sizeof(struct cli_command)))
+   {
+       goto init_general_err;
+   }
+
+   if(cli_register_commands(user_clis, sizeof(user_clis) / sizeof(struct cli_command))) {
+       goto init_general_err;
+   }
+
+   if (get_ate_mode_state()) {
+        if(cli_register_commands(ate_clis, sizeof(ate_clis) / sizeof(struct cli_command))) {
+            goto init_general_err;
+        }
+   }
+
+   if (video_demo_register_cmd()) {
+       goto init_general_err;
+   }
+
+#if ((CFG_USE_AUDIO) && (CFG_SOC_NAME == SOC_BK7252N))
+   if (cli_aud_test_init()) {
+       goto init_general_err;
+   }
+#endif
+
+#if CFG_PERIPHERAL_TEST
+   bk_peripheral_cli_init();
+#endif
+
+#if (CFG_SOC_NAME == SOC_BK7252N)
+   cli_sdio_host_init();
+   cli_sd_init();
+#endif
+
+#if AT_SERVICE_CFG
+   atsvr_app_init();
+#else
+   int ret;
+   ret = rtos_create_thread(&cli_thread_handle,
+                            BEKEN_DEFAULT_WORKER_PRIORITY,
+                            "cli",
+                            (beken_thread_function_t)cli_main,
+                            #if (1 == CFG_SUPPORT_MATTER)
+                            2048,
+                            #else
+                            4096,
+                            #endif
+                            0);
+   if (ret != kNoErr)
+   {
+       os_printf("Error: Failed to create cli thread: %d\r\n",
+                 ret);
+       goto init_general_err;
+   }
+#endif
+
+   pCli->initialized = 1;
+   pCli->echo_disabled = 0;
+
+   return kNoErr;
+
+init_general_err:
+   if(pCli)
+   {
+       os_free(pCli);
+       pCli = NULL;
+   }
+
+	return kGeneralErr;
 }
 // eof
 

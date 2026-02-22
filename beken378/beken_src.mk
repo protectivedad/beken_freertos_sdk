@@ -628,7 +628,7 @@ SRC_FUNC_C += ./beken378/func/user_driver/BkDriverUart.c
 SRC_FUNC_C += ./beken378/func/user_driver/BkDriverWdg.c
 SRC_FUNC_C += ./beken378/func/user_driver/BkDriverRng.c
 SRC_FUNC_C += ./beken378/func/user_driver/BkDriverTimer.c
-SRC_FUNC_C += ./beken378/func/wlan_ui/wlan_cli.c
+#SRC_FUNC_C += ./beken378/func/wlan_ui/wlan_cli.c
 SRC_FUNC_C += ./beken378/func/wlan_ui/bk_peripheral_test.c
 # utf8
 SRC_FUNC_C += ./beken378/func/utf8/conv_utf8.c

@@ -107,9 +107,9 @@ void ate_start(void)
 {
     app_pre_start();
 
-    #if (CFG_OS_FREERTOS) || (CFG_SUPPORT_LITEOS)
-    cli_init();
-    #endif
+    // #if (CFG_OS_FREERTOS) || (CFG_SUPPORT_LITEOS)
+    // cli_init();
+    // #endif
 
     power_save_rf_hold_bit_set(RF_HOLD_RF_SLEEP_BIT);
 
