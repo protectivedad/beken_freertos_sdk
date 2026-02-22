@@ -52,6 +52,9 @@
 #include "lwip/sys.h"
 #include <lwip/stats.h>
 #include <lwip/snmp.h>
+#if LWIP_IPV6
+#include "lwip/ethip6.h"
+#endif
 #include "ethernetif.h"
 
 #include <stdio.h>
@@ -78,6 +81,12 @@
 #define IFNAME0 'e'
 #define IFNAME1 'n'
 
+#define AP_IFNAME0 'a'
+#define AP_IFNAME1 'p'
+
+#define SA_IFNAME0 'w'
+#define SA_IFNAME1 '0'
+
 #include "uart_pub.h"
 
 #define ETH_INTF_DEBUG
@@ -103,15 +112,6 @@ void ethernetif_input(int iface, struct pbuf *p);
  * @param netif the already initialized lwip network interface structure
  *        for this ethernetif
  */
-
-/**
- * In this function, the hardware should be initialized.
- * Called from ethernetif_init().
- *
- * @param netif the already initialized lwip network interface structure
- *        for this ethernetif
- */
-
 
 #define MY_OPENBK7231N_USE_MAC_AS_WLAN_NAME 1
 
@@ -163,8 +163,10 @@ static void low_level_init(struct netif *netif)
     netif->mtu = 1500;
     /* device capabilities */
     /* don't set NETIF_FLAG_ETHARP if this device is not an ethernet one */
-	// 2022 - added  | NETIF_FLAG_IGMP; for multicast
-    netif->flags = NETIF_FLAG_BROADCAST | NETIF_FLAG_ETHARP | NETIF_FLAG_LINK_UP | NETIF_FLAG_IGMP;
+    netif->flags = NETIF_FLAG_BROADCAST | NETIF_FLAG_ETHARP | NETIF_FLAG_LINK_UP;
+#if LWIP_IGMP
+    netif->flags |= NETIF_FLAG_IGMP;
+#endif
     ETH_INTF_PRT("leave low level!\r\n");
 }
 
@@ -219,12 +221,14 @@ ethernetif_input(int iface, struct pbuf *p)
 {
     struct eth_hdr *ethhdr;
 	struct netif *netif;
+	VIF_INF_PTR vif = NULL;
 
 	if (p->len <= SIZEOF_ETH_HDR) {
 		pbuf_free(p);
 		return; 
 	}   
 
+	vif = rwm_mgmt_vif_idx2ptr(iface);
 	netif = rwm_mgmt_get_vif2netif((uint8_t)iface);
     if(!netif) {
         //ETH_INTF_PRT("ethernetif_input no netif found %d\r\n", iface);
@@ -236,10 +240,27 @@ ethernetif_input(int iface, struct pbuf *p)
     /* points to packet payload, which starts with an Ethernet header */
     ethhdr = p->payload;
 
+    /* need to forward*/
+    if (vif->type == VIF_AP) {
+        if (is_broadcast_ether_addr(ethhdr->dest.addr) ||
+            (os_memcmp(netif->hwaddr,ethhdr->dest.addr,NETIF_MAX_HWADDR_LEN) != 0)) {
+            struct pbuf *q = pbuf_alloc(PBUF_RAW_TX, p->tot_len, PBUF_RAM);
+            if (q != NULL) {
+                if (pbuf_copy(q, p) == ERR_OK) {
+                    low_level_output(netif, q);
+                    pbuf_free(q);
+                }
+            }
+       }
+    }
+
     switch (htons(ethhdr->type))
     {
         /* IP or ARP packet? */
     case ETHTYPE_IP:
+    #if LWIP_IPV6
+    case ETHTYPE_IPV6:
+    #endif
     case ETHTYPE_ARP:
 #if PPPOE_SUPPORT
         /* PPPoE packet? */
@@ -285,6 +306,7 @@ err_t
 ethernetif_init(struct netif *netif)
 {
     LWIP_ASSERT("netif != NULL", (netif != NULL));
+    VIF_INF_PTR vif_entry = (VIF_INF_PTR)netif->state;
 
     /*
      * Initialize the snmp variables and counters inside the struct netif.
@@ -293,14 +315,25 @@ ethernetif_init(struct netif *netif)
      */
     NETIF_INIT_SNMP(netif, snmp_ifType_ethernet_csmacd, 10000000);
 
+    if (vif_entry->type == VIF_STA) {
+        netif->name[0] = SA_IFNAME0;
+        netif->name[1] = SA_IFNAME1;
+    } else if (vif_entry->type == VIF_AP) {
+        netif->name[0] = AP_IFNAME0;
+        netif->name[1] = AP_IFNAME1;
+    } else {
     netif->name[0] = IFNAME0;
     netif->name[1] = IFNAME1;
+    }
     /* We directly use etharp_output() here to save a function call.
      * You can instead declare your own function an call etharp_output()
      * from it if you have to do some checks before sending (e.g. if link
      * is available...) */
     netif->output = etharp_output;
     netif->linkoutput = low_level_output;
+    #if LWIP_IPV6
+    netif->output_ip6 = ethip6_output;
+    #endif
 
     /* initialize the hardware */
     low_level_init(netif);
@@ -339,7 +372,7 @@ err_t lwip_netif_init(struct netif *netif)
 	 * is available...) */
 	netif->output = etharp_output;
 	netif->linkoutput = low_level_output;
-#ifdef CONFIG_IPV6
+#if LWIP_IPV6
 	netif->output_ip6 = ethip6_output;
 #endif
 
@@ -367,5 +400,25 @@ err_t lwip_netif_uap_init(struct netif *netif)
 
 	return ERR_OK;
 }
+
+#if CFG_LWIP_HW_CSUM
+extern uint16_t ipchksum_get_result(uint32_t addr, uint16_t len);
+
+/*
+ * hw ip checksum verison of lwip_standard_chksum.
+ * TODO: use mutex instead of disable interrupt.
+ */
+uint16_t hw_ipcksum_standard_chksum(const void *dataptr, int len)
+{
+    GLOBAL_INT_DECLARATION();
+    u16_t csum;
+
+    GLOBAL_INT_DISABLE();
+    csum = ipchksum_get_result((uint32_t)dataptr, (uint16_t)len);
+    GLOBAL_INT_RESTORE();
+
+    return csum;
+}
+#endif
 
 // eof

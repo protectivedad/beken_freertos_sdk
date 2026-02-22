@@ -1,3 +1,17 @@
+// Copyright 2015-2024 Beken
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 /*
  * cc.h       - Architecture environment, some compiler specific, some
  *             environment specific (probably should move env stuff 
@@ -39,18 +53,26 @@
 
 #include <sys/time.h>
 
+#define LWIP_NO_STDINT_H 1
+#if (CFG_SUPPORT_MATTER)
+#define LWIP_TIMEVAL_PRIVATE 0
+#endif
 
 /*
  *   Typedefs for the types used by lwip -
  *   u8_t, s8_t, u16_t, s16_t, u32_t, s32_t, mem_ptr_t
  */
-typedef unsigned   char    u8_t;      /* Unsigned 8 bit quantity         */
-typedef signed     char    s8_t;      /* Signed    8 bit quantity        */
-typedef unsigned   short   u16_t;     /* Unsigned 16 bit quantity        */
-typedef signed     short   s16_t;     /* Signed   16 bit quantity        */
-typedef unsigned   long    u32_t;     /* Unsigned 32 bit quantity        */
-typedef signed     long    s32_t;     /* Signed   32 bit quantity        */
-//typedef unsigned   long    mem_ptr_t; /* Unsigned 32 bit quantity        */
+
+#ifndef LWIP_SIMPLE_TYPES
+#define LWIP_SIMPLE_TYPES 1
+typedef uint8_t   u8_t;
+typedef int8_t    s8_t;
+typedef uint16_t  u16_t;
+typedef int16_t   s16_t;
+typedef uint32_t  u32_t;
+typedef int32_t   s32_t;
+#endif
+
 typedef int			       intptr_t;
 typedef unsigned int       uintptr_t;
 typedef int sys_prot_t;
@@ -58,17 +80,17 @@ typedef int sys_prot_t;
 
 
 #if defined(__GNUC__)
- #define PACK_STRUCT_BEGIN
- #define PACK_STRUCT_STRUCT __attribute__((packed))
- #define PACK_STRUCT_FIELD(x) x
+#define PACK_STRUCT_BEGIN
+#define PACK_STRUCT_STRUCT __attribute__((packed))
+#define PACK_STRUCT_FIELD(x) x
 #elif defined(__ICCARM__)
- #define PACK_STRUCT_BEGIN __packed
- #define PACK_STRUCT_STRUCT
- #define PACK_STRUCT_FIELD(x) x
+#define PACK_STRUCT_BEGIN __packed
+#define PACK_STRUCT_STRUCT
+#define PACK_STRUCT_FIELD(x) x
 #else
- #define PACK_STRUCT_BEGIN
- #define PACK_STRUCT_STRUCT
- #define PACK_STRUCT_FIELD(x) x
+#define PACK_STRUCT_BEGIN
+#define PACK_STRUCT_STRUCT
+#define PACK_STRUCT_FIELD(x) x
 #endif
 
 
@@ -88,8 +110,8 @@ typedef int sys_prot_t;
 
 #ifndef LWIP_PLATFORM_DIAG
 #define LWIP_PLATFORM_DIAG(x) do {fatal_prf x ;} while(0)
-#endif 
- 
+#endif
+
 #define U16_F "4d"
 #define S16_F "4d"
 #define X16_F "4x"
@@ -100,7 +122,7 @@ typedef int sys_prot_t;
 /*
  * unknow defination
  */
-// cup byte order 
+// cup byte order
 #ifndef BYTE_ORDER
 #define BYTE_ORDER          LITTLE_ENDIAN
 #endif

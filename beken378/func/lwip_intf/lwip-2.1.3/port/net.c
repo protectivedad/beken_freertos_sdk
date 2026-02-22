@@ -1,3 +1,17 @@
+// Copyright 2015-2024 Beken
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 #include "include.h"
 #include <stdio.h>
 #include <string.h>
@@ -20,11 +34,26 @@
 #include "rw_pub.h"
 #include "lwip_netif_address.h"
 #include "rtos_pub.h"
+#include "wlan_ui_pub.h"
+
 
 #if CFG_ROLE_LAUNCH
 #include "role_launch.h"
 #endif
+#include "param_config.h"
 #include "net.h"
+//#include "netif.h"
+#include "low_voltage_ps.h"
+#if !(CFG_SOC_NAME == SOC_BK7252N)
+#include "calendar_pub.h"
+#else
+#include "rtc_reg_pub.h"
+#endif
+
+#include "bk_log.h"
+
+/* forward declaration */
+FUNC_1PARAM_PTR bk_wlan_get_status_cb(void);
 
 struct ipv4_config sta_ip_settings;
 struct ipv4_config uap_ip_settings; 
@@ -33,7 +62,7 @@ uint32_t sta_ip_start_flag = 0;
 uint32_t uap_ip_start_flag = 0;
 struct os_reltime sta_start_time;
 
-#ifdef CONFIG_IPV6
+#if LWIP_IPV6
 #define IPV6_ADDR_STATE_TENTATIVE       "Tentative"
 #define IPV6_ADDR_STATE_PREFERRED       "Preferred"
 #define IPV6_ADDR_STATE_INVALID         "Invalid"
@@ -64,6 +93,10 @@ static struct interface g_mlan = {{0}};
 static struct interface g_uap = {{0}};
 net_sta_ipup_cb_fn sta_ipup_cb = NULL;
 
+#if CFG_WLAN_FAST_CONNECT_STATIC_IP || CFG_WLAN_SUPPORT_FAST_DHCP
+static beken_mutex_t dhcp_restart_mutex = NULL;
+extern int bk_wlan_clear_fci_net_info(void);
+#endif
 extern void *net_get_sta_handle(void);
 extern void *net_get_uap_handle(void);
 extern err_t lwip_netif_init(struct netif *netif);
@@ -74,9 +107,8 @@ extern int net_configure_address(struct ipv4_config *addr, void *intrfc_handle);
 extern int dhcp_server_start(void *intrfc_handle);
 extern void dhcp_server_stop(void);
 extern void net_configure_dns(struct wlan_ip_config *ip);
-extern FUNC_1PARAM_PTR bk_wlan_get_status_cb(void);
 
-#ifdef CONFIG_IPV6
+#if LWIP_IPV6
 char *ipv6_addr_state_to_desc(unsigned char addr_state)
 {
 	if (ip6_addr_istentative(addr_state))
@@ -106,7 +138,7 @@ char *ipv6_addr_type_to_desc(struct ipv6_config *ipv6_conf)
 	else
 		return IPV6_ADDR_UNKNOWN;
 }
-#endif /* CONFIG_IPV6 */
+#endif /* LWIP_IPV6 */
 
 int net_dhcp_hostname_set(char *hostname)
 {
@@ -125,7 +157,7 @@ void net_ipv4stack_init(void)
 	tcpip_init_done = true;
 }
 
-#ifdef CONFIG_IPV6
+#if LWIP_IPV6
 void net_ipv6stack_init(struct netif *netif)
 {
 	uint8_t mac[6];
@@ -164,7 +196,7 @@ static void wm_netif_ipv6_status_callback(struct netif *n)
 	wlan_wlcmgr_send_msg(WIFI_EVENT_NET_IPV6_CONFIG,
 				     WIFI_EVENT_REASON_SUCCESS, NULL);
 }
-#endif /* CONFIG_IPV6 */
+#endif /* LWIP_IPV6 */
 
 void net_wlan_init(void)
 {
@@ -174,19 +206,19 @@ void net_wlan_init(void)
 	if (!wlan_init_done) {
 		net_ipv4stack_init();
 		g_mlan.ipaddr.addr = INADDR_ANY;
-		ret = netifapi_netif_add(&g_mlan.netif, &g_mlan.ipaddr,
-					 &g_mlan.ipaddr, &g_mlan.ipaddr, NULL,
+		ret = netifapi_netif_add(&g_mlan.netif, (ip4_addr_t*)&g_mlan.ipaddr,
+					 (ip4_addr_t*)&g_mlan.ipaddr, (ip4_addr_t*)&g_mlan.ipaddr, NULL,
 					 lwip_netif_init, tcpip_input);
 		if (ret) {
 			/*FIXME: Handle the error case cleanly */
 			net_e("MLAN interface add failed");
 		}
-#ifdef CONFIG_IPV6
+        #if LWIP_IPV6
 		net_ipv6stack_init(&g_mlan.netif);
-#endif /* CONFIG_IPV6 */
+        #endif /* LWIP_IPV6 */
 
-		ret = netifapi_netif_add(&g_uap.netif, &g_uap.ipaddr,
-					 &g_uap.ipaddr, &g_uap.ipaddr, NULL,
+        ret = netifapi_netif_add(&g_uap.netif, (ip4_addr_t*)&g_uap.ipaddr,
+                                 (ip4_addr_t*)&g_uap.ipaddr, (ip4_addr_t*)&g_uap.ipaddr, NULL,
 					 lwip_netif_uap_init, tcpip_input);
 		if (ret) {
 			/*FIXME: Handle the error case cleanly */
@@ -213,9 +245,9 @@ static void wm_netif_status_static_callback(struct netif *n)
     if (n->flags & NETIF_FLAG_UP)
     {
         // static IP success;
-        os_printf("using static ip...\n");
-		/* dhcp success*/
-        mhdr_set_station_status(RW_EVT_STA_GOT_IP);
+        os_printf("\r\n using static ip: %u.%u.%u.%u \r\n", BK_IP4_STR(n->ip_addr.addr));
+        mhdr_set_station_stage(RW_STG_STA_COMPLETE);
+        mhdr_set_station_status(RW_EVT_STA_GOT_IP);/* dhcp success*/
 
         if(sta_ipup_cb != NULL)
             sta_ipup_cb(NULL);
@@ -229,57 +261,73 @@ static void wm_netif_status_static_callback(struct netif *n)
     }
 }
 
+extern struct wpa_supplicant *wpa_suppliant_ctrl_get_wpas();
+extern void wlan_store_fci(struct wpa_supplicant *wpa_s);
 extern int auto_check_dtim_rf_ps_mode(void );
 static void wm_netif_status_callback(struct netif *n)
 {
-	uint32_t val;
+    struct wpa_supplicant *wpa_s = wpa_suppliant_ctrl_get_wpas();
+    FUNC_1PARAM_PTR fn = bk_wlan_get_status_cb();
+    wlan_status_t val = {0};
     struct dhcp *dhcp;
-	FUNC_1PARAM_PTR fn;
     
-	if (n->flags & NETIF_FLAG_UP)
-	{
+    if (n->flags & NETIF_FLAG_UP) {
 		dhcp = netif_dhcp_data(n);        
-		if(dhcp != NULL)
-		{ 
-			if (dhcp->state == DHCP_STATE_BOUND) 
-            {
-				os_printf("ip_addr: %x\r\n", n->ip_addr.addr);
-                
+        if (dhcp != NULL) {
+            if (dhcp->state == DHCP_STATE_BOUND) {
+                // dhcp success
+                os_printf("IP up: %d.%d.%d.%d\r\n",BK_IP4_STR(ip_addr_get_ip4_u32(&n->ip_addr)));
+                os_printf("RSP:OK\r\n");
 #if CFG_ROLE_LAUNCH
                 rl_pre_sta_set_status(RL_STATUS_STA_LAUNCHED);
 #endif
-				fn = (FUNC_1PARAM_PTR)bk_wlan_get_status_cb();
-				if(fn)
-				{
-					val = RW_EVT_STA_GOT_IP;
-					(*fn)(&val);
-				}
-				mhdr_set_station_status(RW_EVT_STA_GOT_IP);/* dhcp success*/
+                if(fn) {
+                    val.reason_code = 0;
+                    val.evt_type = RW_EVT_STA_GOT_IP;
+                    (*fn)(&val);
+                }
+                mhdr_set_station_stage(RW_STG_STA_COMPLETE);
+                mhdr_set_station_status(RW_EVT_STA_GOT_IP);
 
+                #if (1 == CFG_LOW_VOLTAGE_PS)
+                if (LV_PS_ENABLED)
+                {
+                    //re-enter into ps if connection loss/deauth/disassoc
+                    auto_check_dtim_rf_ps_mode();
+
+                    #if(1 == CFG_LOW_VOLTAGE_PS_TEST)
+                    extern void lv_ps_info_reconnect();
+                    lv_ps_info_reconnect();
+                    #endif
+                }
+
+                #endif
+                /* dhcp success*/
                 if(sta_ipup_cb != NULL)
                     sta_ipup_cb(NULL);
-					
-				if(sta_connected_func != NULL)
-					(*sta_connected_func)();
 
+                if(sta_connected_func != NULL)
+                    (*sta_connected_func)();
+
+                wlan_store_fci(wpa_s);
 #if CFG_USE_STA_PS
                 auto_check_dtim_rf_ps_mode();
 #endif
-			} 
-			else 
-			{
-				// dhcp fail
-			}
-		} 
-		else 
-		{
-			// static IP success;
-		}
-	} 
-	else 
-	{
-		// dhcp fail;
-	}
+            }
+            else
+            {
+                // dhcp fail
+            }
+        }
+        else
+        {
+            // static IP success;
+        }
+    }
+    else
+    {
+        // dhcp fail;
+    }
 }
 
 static int check_iface_mask(void *handle, uint32_t ipaddr)
@@ -327,6 +375,11 @@ void *net_sock_to_interface(int sock)
 	return req_iface;
 }
 
+void net_send_gratuitous_arp(void)
+{
+    etharp_reply();
+}
+
 void *net_get_sta_handle(void)
 {
 	return &g_mlan.netif;
@@ -355,7 +408,8 @@ void net_interface_down(void *intrfc_handle)
 	netifapi_netif_set_down(&if_handle->netif);
 }
 
-#ifdef CONFIG_IPV6
+#if LWIP_IPV6
+extern void netif_set_ipv6_status_callback(struct netif *netif, netif_status_callback_fn status_callback);
 void net_interface_deregister_ipv6_callback(void *intrfc_handle)
 {
 	struct interface *if_handle = (struct interface *)intrfc_handle;
@@ -384,12 +438,10 @@ void sta_ip_down(void)
 		netifapi_dhcp_stop(&g_mlan.netif);
 #if defined(LWIP_IPV6) && LWIP_IPV6
 		struct netif* n = net_get_sta_handle();
-		if(n->flags & NETIF_FLAG_MLD6)
-		{
+        if(n->flags & NETIF_FLAG_MLD6) {
 			n->flags &= (~NETIF_FLAG_MLD6);
 			ip6_addr_t addr = { 0 };
-			for(int i = 0; i < MAX_IPV6_ADDRESSES; i++)
-			{
+            for (int i = 0; i < MAX_IPV6_ADDRESSES; i++) {
 				netif_ip6_addr_set_state(n, i, 0);
 				netif_ip6_addr_set(n, i, &addr);
 			}
@@ -398,21 +450,19 @@ void sta_ip_down(void)
 	}
 }
 
-void sta_ip_get_start_time(void)
-{
+void sta_ip_get_start_time(void) {
 	os_get_reltime(&sta_start_time);
 }
 
 void sta_ip_start(void)
 {
 	struct wlan_ip_config address = { 0 };
+    mhdr_set_station_stage(RW_STG_STA_GET_IP);
 
-	if(!sta_ip_start_flag)
-	{
+    if (!sta_ip_start_flag) {
 		os_printf("sta_ip_start\r\n");
-#if CFG_WLAN_FAST_CONNECT || CFG_WLAN_FAST_CONNECT_WPA3
-		if(os_reltime_initialized(&sta_start_time))
-		{
+#if CFG_WLAN_FAST_CONNECT || CFG_WLAN_FAST_CONNECT_WPA3 || CFG_BSSID_FAST_CONNECT
+        if (os_reltime_initialized(&sta_start_time)) {
 			struct os_reltime now, diff;
 			os_get_reltime(&now);
 			os_reltime_sub(&now, &sta_start_time, &diff);
@@ -426,8 +476,7 @@ void sta_ip_start(void)
 		net_configure_address(&sta_ip_settings, net_get_sta_handle());
 #if defined(LWIP_IPV6) && LWIP_IPV6
 		struct netif* n = net_get_sta_handle();
-		if(!(n->flags & NETIF_FLAG_MLD6))
-		{
+        if (!(n->flags & NETIF_FLAG_MLD6)) {
 			netif_create_ip6_linklocal_address(n, 1);
 			netif_set_ip6_autoconfig_enabled(n, 1);
 			n->flags |= NETIF_FLAG_MLD6;
@@ -437,13 +486,13 @@ void sta_ip_start(void)
 		return;
 	}
 
-	os_printf("sta_ip_start2:0x%x\r\n", address.ipv4.address);
-	net_get_if_addr(&address, net_get_sta_handle());
-	if((mhdr_get_station_status() == RW_EVT_STA_CONNECTED)
-		&& (0 != address.ipv4.address))
-	{
-		mhdr_set_station_status(RW_EVT_STA_GOT_IP);
-	}
+    os_printf("sta_ip_start2:0x%x\r\n", address.ipv4.address);
+    net_get_if_addr(&address, net_get_sta_handle());
+    if ((mhdr_get_station_status() == RW_EVT_STA_CONNECTED)
+            && (0 != address.ipv4.address)) {
+        mhdr_set_station_stage(RW_STG_STA_COMPLETE);
+        mhdr_set_station_status(RW_EVT_STA_GOT_IP);
+    }
 }
 
 void sta_set_vif_netif(void)
@@ -470,9 +519,11 @@ void ap_set_default_netif(void)
     netifapi_netif_set_default(net_get_uap_handle());
 }
 
-void reset_default_netif(void)
-{
-    netifapi_netif_set_default(NULL);
+void reset_default_netif(void) {
+    if (sta_ip_is_start())
+        netifapi_netif_set_default(net_get_sta_handle());
+    else
+        netifapi_netif_set_default(NULL);
 }
 
 uint32_t sta_ip_is_start(void)
@@ -532,11 +583,28 @@ void ip_address_set(int iface, int dhcp, char *ip, char *mask, char*gw, char*dns
 	    tmp = inet_addr((char*)dns);
 	    addr.dns1 = (tmp);
 	}
+
 	if (iface == 1) // Station
 		memcpy(&sta_ip_settings, &addr, sizeof(addr));
 	else
 		memcpy(&uap_ip_settings, &addr, sizeof(addr));
 }
+
+#if CFG_WLAN_FAST_CONNECT_STATIC_IP || CFG_WLAN_SUPPORT_FAST_DHCP
+void net_restart_dhcp(void)
+{
+    if(dhcp_restart_mutex)
+    {
+        rtos_lock_mutex(&dhcp_restart_mutex);
+        bk_wlan_clear_fci_net_info();
+
+        sta_ip_down();
+        ip_address_set(BK_STATION, DHCP_CLIENT, NULL, NULL, NULL, NULL);
+        sta_ip_start();
+        rtos_unlock_mutex(&dhcp_restart_mutex);
+    }
+}
+#endif
 
 void ip_address_set_dns2(int iface, int dhcp, char *ip, char *mask, char*gw, char*dns,char *dns2)
 {
@@ -571,9 +639,7 @@ void ip_address_set_dns2(int iface, int dhcp, char *ip, char *mask, char*gw, cha
 int net_configure_address(struct ipv4_config *addr, void *intrfc_handle)
 {
 	if (!intrfc_handle)
-    {
 		return -1;
-    }
 
 	struct interface *if_handle = (struct interface *)intrfc_handle;
 
@@ -587,7 +653,7 @@ int net_configure_address(struct ipv4_config *addr, void *intrfc_handle)
 	 * address configuration.
 	 */
 	netif_set_status_callback(&if_handle->netif, NULL);
-#ifdef CONFIG_IPV6
+    #if LWIP_IPV6
 	if (if_handle == &g_mlan) {
 		netif_set_ipv6_status_callback(&if_handle->netif,
 			wm_netif_ipv6_status_callback);
@@ -602,8 +668,8 @@ int net_configure_address(struct ipv4_config *addr, void *intrfc_handle)
 		if_handle->ipaddr.addr = addr->address;
 		if_handle->nmask.addr = addr->netmask;
 		if_handle->gw.addr = addr->gw;
-		netifapi_netif_set_addr(&if_handle->netif, &if_handle->ipaddr,
-					&if_handle->nmask, &if_handle->gw);
+		netifapi_netif_set_addr(&if_handle->netif, (ip4_addr_t*)&if_handle->ipaddr,
+					(ip4_addr_t*)&if_handle->nmask, (ip4_addr_t*)&if_handle->gw);
 		netifapi_netif_set_up(&if_handle->netif);
 		net_configure_dns((struct wlan_ip_config *)addr);
         if (if_handle == &g_mlan)
@@ -618,8 +684,8 @@ int net_configure_address(struct ipv4_config *addr, void *intrfc_handle)
 		memset(&if_handle->ipaddr, 0, sizeof(ip_addr_t));
 		memset(&if_handle->nmask, 0, sizeof(ip_addr_t));
 		memset(&if_handle->gw, 0, sizeof(ip_addr_t));
-		netifapi_netif_set_addr(&if_handle->netif, &if_handle->ipaddr,
-				&if_handle->nmask, &if_handle->gw);
+        netifapi_netif_set_addr(&if_handle->netif, (ip4_addr_t*)&if_handle->ipaddr,
+                                (ip4_addr_t*)&if_handle->nmask, (ip4_addr_t*)&if_handle->gw);
 
 		netif_set_status_callback(&if_handle->netif,
 					wm_netif_status_callback);
@@ -652,7 +718,7 @@ int net_configure_address(struct ipv4_config *addr, void *intrfc_handle)
         // boardcast or not sub net packets, need set ap netif before
         // send those packets, after finish sending, reset default netif
         // to sta's netif.
-        os_printf("def netif is no ap's netif, sending boardcast or no-subnet ip packets may failed\r\n");
+        os_null_printf("def netif is no ap's netif, sending boardcast or no-subnet ip packets may failed\r\n");
 	}
 
 	return 0;
@@ -686,7 +752,7 @@ int net_get_if_macaddr(void *macaddr, void *intrfc_handle)
 	return 0;
 }
 
-#ifdef CONFIG_IPV6
+#if LWIP_IPV6
 int net_get_if_ipv6_addr(struct wlan_ip_config *addr, void *intrfc_handle)
 {
 	struct interface *if_handle = (struct interface *)intrfc_handle;
@@ -714,7 +780,7 @@ int net_get_if_ipv6_pref_addr(struct wlan_ip_config *addr, void *intrfc_handle)
 	}
 	return ret;
 }
-#endif /* CONFIG_IPV6 */
+#endif /* LWIP_IPV6 */
 
 int net_get_if_ip_addr(uint32_t *ip, void *intrfc_handle)
 {
@@ -765,9 +831,19 @@ void net_wlan_initial(void)
 {
     net_ipv4stack_init();
 
-#ifdef CONFIG_IPV6
+    #if LWIP_IPV6
     net_ipv6stack_init(&g_mlan.netif);
-#endif /* CONFIG_IPV6 */
+    #endif /* LWIP_IPV6 */
+    #if CFG_WLAN_FAST_CONNECT_STATIC_IP || CFG_WLAN_SUPPORT_FAST_DHCP
+    if (dhcp_restart_mutex == NULL)
+    {
+        if(rtos_init_mutex(&dhcp_restart_mutex) != 0)
+        {
+            net_d("dhcp_restart_mutex failed\r\n");
+            dhcp_restart_mutex = NULL;
+        }
+    }
+    #endif
 }
 
 int netif_is_added(struct netif *netif)
@@ -815,21 +891,28 @@ void net_wlan_add_netif(void *mac)
         return ;
     }
 
-	if (netif_is_added((struct netif *)wlan_if)) {
-    	os_printf("net_wlan_add_netif already added done!, vif_idx:%d\r\n", vif_idx);
-		return;
-	}
+    if (netif_is_added((struct netif *)wlan_if)) {
+        os_printf("net_wlan_add_netif already added done!, vif_idx:%d\r\n", vif_idx);
+        return;
+    }
 
     wlan_if->ipaddr.addr = INADDR_ANY;
     
-	err = netifapi_netif_add(&wlan_if->netif, &wlan_if->ipaddr,
-				 &wlan_if->ipaddr, &wlan_if->ipaddr, (void*)vif_entry,
+	err = netifapi_netif_add(&wlan_if->netif, (ip4_addr_t*)&wlan_if->ipaddr,
+				 (ip4_addr_t*)&wlan_if->ipaddr, (ip4_addr_t*)&wlan_if->ipaddr, (void*)vif_entry,
 				 ethernetif_init, tcpip_input); 
 
 	if (err) {
     	os_printf("net_wlan_add_netif failed\r\n");
     } else {
         vif_entry->priv = &wlan_if->netif;
+        #if LWIP_IPV6
+        if(vif_entry->type == VIF_STA) {
+            netif_create_ip6_linklocal_address(&wlan_if->netif, 1);
+            netif_set_ip6_autoconfig_enabled(&wlan_if->netif, 1);
+            wlan_if->netif.flags |= NETIF_FLAG_MLD6;
+        }
+        #endif
     }
 
     os_printf("net_wlan_add_netif done!, vif_idx:%d\r\n", vif_idx);

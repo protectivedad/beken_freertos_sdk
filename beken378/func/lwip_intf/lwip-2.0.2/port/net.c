@@ -225,7 +225,7 @@ void net_wlan_init(void)
         }
         #if LWIP_IPV6
         net_ipv6stack_init(&g_mlan.netif);
-        #endif /* CONFIG_IPV6 */
+        #endif /* LWIP_IPV6 */
 
         ret = netifapi_netif_add(&g_uap.netif, (ip4_addr_t*)&g_uap.ipaddr,
                                  (ip4_addr_t*)&g_uap.ipaddr, (ip4_addr_t*)&g_uap.ipaddr, NULL,
